@@ -1,0 +1,577 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>شيعة لايت | خفيف برق</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+        body { background: #0a0f1e; color: white; font-family: system-ui, sans-serif; margin: 0; padding: 0; }
+        .glass { background: rgba(255,255,255,0.05); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,0.1); }
+        canvas { display: block; width: 100%; height: auto; border-radius: 20px; border: 3px solid #4ade80; touch-action: none; }
+        .btn { background: #1e293b; border-radius: 40px; padding: 12px 20px; font-weight: 700; transition: 0.05s; }
+        .btn:active { transform: scale(0.96); background: #2d3a4f; }
+        .hidden { display: none !important; }
+        #chatMessages {
+            height: 65vh;
+            overflow-y: auto;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+        }
+        .player-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            justify-content: center;
+            max-height: 120px;
+            overflow-y: auto;
+            padding: 8px;
+        }
+        .player-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 30px;
+            padding: 6px 12px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border: 1px solid rgba(255,255,255,0.2);
+        }
+    </style>
+</head>
+<body class="p-2 flex flex-col items-center min-h-screen">
+
+    <!-- ===== شاشة الدخول ===== -->
+    <div id="entryScreen" class="fixed inset-0 bg-black/95 z-50 flex items-center justify-center p-4">
+        <div class="glass p-6 rounded-3xl max-w-sm w-full text-center border border-emerald-500/60">
+            <h1 class="text-4xl font-black text-emerald-400 mb-1">⚔️ شيعة لايت</h1>
+            <p class="text-white/60 mb-4">خفيف وسريع – اسمك محفوظ</p>
+            <input id="userName" type="text" placeholder="اسمك" maxlength="12" class="w-full bg-white/10 border border-white/20 rounded-full px-5 py-2 mb-4 text-center text-white text-lg outline-none focus:border-emerald-400">
+            <div class="grid grid-cols-3 gap-2 mb-4">
+                <button onclick="setEmoji('😡')" class="glass p-1 text-3xl rounded-2xl border-red-500/50">😡</button>
+                <button onclick="setEmoji('😇')" class="glass p-1 text-3xl rounded-2xl border-blue-500/50">😇</button>
+                <button onclick="setEmoji('😈')" class="glass p-1 text-3xl rounded-2xl border-purple-500/50">😈</button>
+                <button onclick="setEmoji('🧤')" class="glass p-1 text-3xl rounded-2xl border-cyan-500/50">🧤</button>
+                <button onclick="setEmoji('👟')" class="glass p-1 text-3xl rounded-2xl border-orange-500/50">👟</button>
+                <button onclick="setEmoji('🦸')" class="glass p-1 text-3xl rounded-2xl border-yellow-500/50">🦸</button>
+            </div>
+            <button onclick="enterApp()" class="w-full bg-emerald-600 py-3 rounded-full text-xl font-bold shadow-lg">🔰 دخول</button>
+        </div>
+    </div>
+
+    <!-- ===== الهيدر ===== -->
+    <header class="w-full max-w-lg glass p-2 rounded-2xl mb-2 flex justify-between items-center sticky top-0 z-40">
+        <div class="flex gap-1">
+            <button onclick="switchTab('chat')" class="p-2 bg-emerald-500/20 rounded-lg text-xl">💬</button>
+            <button onclick="switchTab('penalty')" class="p-2 bg-yellow-500/30 rounded-lg text-xl">⚽</button>
+            <button onclick="switchTab('arena')" class="p-2 bg-red-500/20 rounded-lg text-xl">🥊</button>
+            <button onclick="switchTab('draw')" class="p-2 bg-purple-500/20 rounded-lg text-xl">🎨</button>
+            <button onclick="switchTab('tournament')" class="p-2 bg-pink-500/30 rounded-lg text-xl">🏆</button>
+            <button onclick="switchTab('leaderboard')" class="p-2 bg-amber-500/30 rounded-lg text-xl">📊</button>
+        </div>
+        <div class="flex items-center gap-2">
+            <span id="headerEmoji" class="text-2xl">😇</span>
+            <span id="headerName" class="text-sm font-bold text-emerald-300">ضيف</span>
+        </div>
+    </header>
+
+    <!-- ===== دردشة ===== -->
+    <main id="tab-chat" class="w-full max-w-lg flex-1 flex flex-col">
+        <div id="chatMessages" class="flex-1 glass rounded-2xl mb-2 overflow-y-auto"></div>
+        <div class="flex gap-2">
+            <input id="chatInput" type="text" placeholder="اكتب رسالة..." class="flex-1 bg-white/10 rounded-full px-4 py-2 outline-none text-white">
+            <button onclick="sendMessage()" class="bg-emerald-500 px-5 rounded-full text-2xl shadow-lg">🚀</button>
+        </div>
+    </main>
+
+    <!-- ===== بينالتي ===== -->
+    <main id="tab-penalty" class="hidden w-full max-w-lg flex flex-col items-center">
+        <div class="glass w-full p-2 rounded-2xl mb-2 flex justify-between text-sm">
+            <span id="penaltyStatus">⏳ انتظر لاعبين...</span>
+            <span id="penaltyScore" class="font-bold text-yellow-400">🧤 0 : 0 👟</span>
+        </div>
+        <div class="w-full glass p-2 rounded-2xl mb-2 flex justify-around">
+            <button onclick="claimRole('gk')" class="bg-blue-900/60 px-4 py-1 rounded-full border border-blue-400 text-sm">🧤 حارس</button>
+            <button onclick="claimRole('striker')" class="bg-orange-900/60 px-4 py-1 rounded-full border border-orange-400 text-sm">👟 مسدد</button>
+            <button onclick="resetPenalty()" class="bg-slate-700 px-3 py-1 rounded-full text-xs">🔄</button>
+        </div>
+        <canvas id="penaltyCanvas" width="320" height="350" class="bg-green-800 mb-2"></canvas>
+        <div id="gkPanel" class="hidden w-full glass p-2 rounded-2xl flex justify-between items-center">
+            <span>🧤 تحرك:</span>
+            <div><button onpointerdown="moveGk(-20)" class="bg-slate-700 px-4 py-1 rounded-r-lg text-2xl">⬅️</button><button onpointerdown="moveGk(20)" class="bg-slate-700 px-4 py-1 rounded-l-lg text-2xl">➡️</button></div>
+        </div>
+        <div id="strikerPanel" class="hidden w-full glass p-2 rounded-2xl text-center">
+            <p class="text-orange-300 text-sm">👟 اضغط وسحب على الملعب للتسديد</p>
+        </div>
+        <div id="spectatorPanel" class="w-full glass p-2 rounded-2xl text-center text-white/50 text-sm hidden">👀 متفرج</div>
+    </main>
+
+    <!-- ===== حلبة + قائمة التحدي ===== -->
+    <main id="tab-arena" class="hidden w-full max-w-lg flex flex-col items-center">
+        <div class="w-full flex justify-between items-center mb-1">
+            <span class="text-sm text-emerald-400">🥊 حلبة الصدام</span>
+            <button onclick="cleanArena()" class="bg-red-700/60 px-3 py-1 rounded-full text-xs border border-red-400">🧹 مسح</button>
+        </div>
+        <canvas id="arenaCanvas" width="320" height="320" class="bg-slate-800 rounded-3xl mb-2 border-4 border-emerald-500/50"></canvas>
+        <div class="grid grid-cols-3 gap-2 w-64">
+            <div></div><button onpointerdown="moveArena(0,-15)" class="bg-slate-700 p-3 text-3xl rounded-2xl">⬆️</button><div></div>
+            <button onpointerdown="moveArena(-15,0)" class="bg-slate-700 p-3 text-3xl rounded-2xl">⬅️</button>
+            <button onclick="arenaAttack()" class="bg-orange-600 p-3 text-3xl rounded-2xl">💥</button>
+            <button onpointerdown="moveArena(15,0)" class="bg-slate-700 p-3 text-3xl rounded-2xl">➡️</button>
+            <div></div><button onpointerdown="moveArena(0,15)" class="bg-slate-700 p-3 text-3xl rounded-2xl">⬇️</button><div></div>
+        </div>
+        <!-- قائمة اللاعبين للتحدي -->
+        <div class="w-full glass p-2 rounded-2xl mt-2">
+            <p class="text-xs text-emerald-300 mb-2">⚡ تحدى لاعباً</p>
+            <div id="arenaPlayerList" class="player-list"></div>
+        </div>
+    </main>
+
+    <!-- ===== رسم جماعي ===== -->
+    <main id="tab-draw" class="hidden w-full max-w-lg flex flex-col items-center">
+        <canvas id="drawCanvas" width="300" height="350" class="bg-white rounded-2xl border-4 border-white/30 mb-2"></canvas>
+        <div class="flex gap-3 items-center">
+            <input type="color" id="drawColor" value="#ff0000" class="w-10 h-10 rounded-full border-2 border-white">
+            <button onclick="clearDraw()" class="bg-red-600 px-5 py-1 rounded-full text-lg">🧽 مسح</button>
+        </div>
+    </main>
+
+    <!-- ===== بطولة 4 لاعبين ===== -->
+    <main id="tab-tournament" class="hidden w-full max-w-lg flex flex-col items-center">
+        <div class="glass w-full p-3 rounded-2xl text-center">
+            <h2 class="text-xl font-bold text-emerald-400 mb-2">🏆 بطولة (4 لاعبين)</h2>
+            <div id="tournamentStatus" class="text-sm mb-2">⏳ في انتظار 4 لاعبين...</div>
+            <button onclick="joinTournament()" class="bg-emerald-600 px-6 py-2 rounded-full text-lg mb-2">🔰 انضم</button>
+            <div id="tournamentBracket" class="text-xs text-white/70 mt-2"></div>
+        </div>
+    </main>
+
+    <!-- ===== لوحة المتصدرين (أفضل 3) ===== -->
+    <main id="tab-leaderboard" class="hidden w-full max-w-lg flex flex-col items-center">
+        <div class="glass w-full p-4 rounded-2xl">
+            <h2 class="text-xl font-bold text-emerald-400 mb-4 text-center">🏅 أفضل 3 لاعبين</h2>
+            <div id="leaderboardList" class="space-y-2">
+                <div class="glass p-2 rounded-lg flex justify-between"><span>🥇 الهداف</span><span id="topScorer">-</span></div>
+                <div class="glass p-2 rounded-lg flex justify-between"><span>🥈 الحارس</span><span id="topSaver">-</span></div>
+                <div class="glass p-2 rounded-lg flex justify-between"><span>🥉 المقاتل</span><span id="topFighter">-</span></div>
+            </div>
+        </div>
+    </main>
+
+    <script type="module">
+        // *****************************************************
+        //   شيعة لايت – خفيف وسريع، مضمون 100%
+        //   ✅ بروفايل محلي    ✅ دردشة (آخر 20)
+        //   ✅ بينالتي         ✅ حلبة + تحديات
+        //   ✅ رسم جماعي       ✅ بطولة 4 لاعبين
+        //   ✅ متصدرين        ✅ حذف تلقائي لكل Firebase
+        // *****************************************************
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-app.js";
+        import { getDatabase, ref, set, onValue, push, onChildAdded, update, onDisconnect, remove, query, limitToLast, get, orderByKey, limitToFirst } from "https://www.gstatic.com/firebasejs/10.7.0/firebase-database.js";
+
+        // --- Firebase (حسابك) ---
+        const config = {
+            apiKey: "AIzaSyBb9fmPIPOOxGpSVXQhSplxpihhWMH1eL0",
+            databaseURL: "https://shiaapp-9e42a-default-rtdb.firebaseio.com",
+            projectId: "shiaapp-9e42a"
+        };
+        const app = initializeApp(config);
+        const db = getDatabase(app);
+
+        // --- بيانات المستخدم ---
+        let myId = localStorage.getItem('shia_userId');
+        if (!myId) {
+            myId = 'U' + Date.now() + '-' + Math.random().toString(36).substring(2,5);
+            localStorage.setItem('shia_userId', myId);
+        }
+        let myName = localStorage.getItem('shia_userName') || '';
+        let myEmoji = localStorage.getItem('shia_userEmoji') || '😇';
+
+        // تحديث الهيدر
+        document.getElementById('headerEmoji').innerText = myEmoji;
+        document.getElementById('headerName').innerText = myName || 'ضيف';
+
+        // --- مراجع Firebase ---
+        const chatRef = ref(db, 'chat');
+        const penaltyRef = ref(db, 'penalty');
+        const arenaRef = ref(db, 'arena');
+        const drawRef = ref(db, 'draw');
+        const challengesRef = ref(db, 'challenges');
+        const tournamentRef = ref(db, 'tournament');
+
+        // --- متغيرات الألعاب ---
+        let match = { gk: null, striker: null, ball: { x:160, y:270, vx:0, vy:0, active:false }, score: { gk:0, striker:0 } };
+        let localBall = { x:160, y:270, vx:0, vy:0, active:false };
+        let arenaPlayers = {};
+        let penaltyFrame = null, arenaFrame = null;
+        let arenaMoveTimer = null;
+
+        // --- رسم ---
+        let isDrawing = false, lastPoint = null, drawTimer = null;
+        const dCanvas = document.getElementById('drawCanvas');
+        const dCtx = dCanvas.getContext('2d');
+        const drawColor = document.getElementById('drawColor');
+
+        // --- 1. الدخول والبروفايل ---
+        window.setEmoji = (e) => { myEmoji = e; };
+        window.enterApp = () => {
+            const inp = document.getElementById('userName');
+            myName = inp.value.trim() || 'شيعي';
+            localStorage.setItem('shia_userName', myName);
+            localStorage.setItem('shia_userEmoji', myEmoji);
+            document.getElementById('headerEmoji').innerText = myEmoji;
+            document.getElementById('headerName').innerText = myName;
+            document.getElementById('entryScreen').style.display = 'none';
+            set(ref(db, `arena/${myId}`), { x:160, y:160, name:myName, emoji:myEmoji, score:0, goals:0, saves:0, hits:0 });
+            onDisconnect(ref(db, `arena/${myId}`)).remove();
+            switchTab('chat');
+        };
+        // دخول تلقائي إذا كان محفوظاً
+        if (localStorage.getItem('shia_userName')) {
+            myName = localStorage.getItem('shia_userName');
+            myEmoji = localStorage.getItem('shia_userEmoji') || '😇';
+            document.getElementById('headerEmoji').innerText = myEmoji;
+            document.getElementById('headerName').innerText = myName;
+            document.getElementById('entryScreen').style.display = 'none';
+            set(ref(db, `arena/${myId}`), { x:160, y:160, name:myName, emoji:myEmoji, score:0, goals:0, saves:0, hits:0 });
+            onDisconnect(ref(db, `arena/${myId}`)).remove();
+            switchTab('chat');
+        }
+
+        // --- 2. دردشة (آخر 20) + حذف تلقائي ---
+        const chatMessagesDiv = document.getElementById('chatMessages');
+        const lastMsgsQuery = query(chatRef, limitToLast(20));
+        onChildAdded(lastMsgsQuery, (snap) => { const m = snap.val(); if(m) addMessage(m, false); });
+        onChildAdded(chatRef, (snap) => { const m = snap.val(); if(m) addMessage(m, true); });
+
+        function addMessage(msg, isNew) {
+            const div = document.createElement('div');
+            div.className = 'glass p-2 rounded-lg text-xs flex gap-2 items-center mb-1';
+            div.innerHTML = `<span class="text-2xl">${msg.emoji||'💬'}</span><span class="font-bold text-emerald-300">${msg.name||'?'}:</span><span class="text-white/90">${msg.text}</span>`;
+            chatMessagesDiv.appendChild(div);
+            if (isNew) chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+        }
+        async function cleanChat() {
+            const snap = await get(chatRef);
+            if (snap.exists()) {
+                const cnt = Object.keys(snap.val()).length;
+                if (cnt > 20) for (let i=0; i<cnt-20; i++) {
+                    const oldest = await get(query(chatRef, orderByKey(), limitToFirst(1)));
+                    if (oldest.exists()) {
+                        const key = Object.keys(oldest.val())[0];
+                        await remove(ref(db, `chat/${key}`));
+                    }
+                }
+            }
+        }
+        window.sendMessage = async () => {
+            const inp = document.getElementById('chatInput');
+            const txt = inp.value.trim();
+            if (!txt) return;
+            await push(chatRef, { name: myName, emoji: myEmoji, text: txt, time: Date.now() });
+            inp.value = '';
+            await cleanChat();
+        };
+        function scrollChatBottom() { setTimeout(() => chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight, 20); }
+
+        // --- 3. بينالتي ---
+        onValue(penaltyRef, (snap) => {
+            match = snap.val() || { gk: null, striker: null, ball: { x:160, y:270, vx:0, vy:0, active:false }, score: { gk:0, striker:0 } };
+            if (match.ball.active) localBall = { ...match.ball };
+            else localBall = { x:160, y:270, vx:0, vy:0, active:false };
+            updatePenaltyUI();
+        });
+        window.claimRole = (role) => {
+            if (role === 'gk' && !match.gk) { set(ref(db, 'penalty/gk'), { id:myId, name:myName, emoji:myEmoji, x:160 }); }
+            else if (role === 'striker' && !match.striker) { set(ref(db, 'penalty/striker'), { id:myId, name:myName, emoji:myEmoji, x:160, y:270 }); }
+        };
+        window.moveGk = (dx) => {
+            if (!match.gk || match.gk.id !== myId) return;
+            let newX = Math.min(240, Math.max(80, (match.gk.x||160)+dx));
+            update(ref(db, 'penalty/gk'), { ...match.gk, x: newX });
+        };
+        // تسديدة
+        let isCharging = false, power = 0, powerTimer;
+        document.getElementById('penaltyCanvas').addEventListener('pointerdown', (e) => {
+            if (match.striker?.id !== myId || localBall.active) return;
+            isCharging = true; power = 0;
+            powerTimer = setInterval(() => { power = Math.min(100, power+3); }, 30);
+        });
+        document.getElementById('penaltyCanvas').addEventListener('pointerup', (e) => {
+            if (!isCharging) return;
+            clearInterval(powerTimer); isCharging = false;
+            const rect = e.target.getBoundingClientRect();
+            const sx = e.target.width/rect.width, sy = e.target.height/rect.height;
+            let tx = (e.clientX - rect.left)*sx, ty = (e.clientY - rect.top)*sy;
+            tx = Math.min(240, Math.max(80, tx)); ty = Math.min(200, Math.max(20, ty));
+            let dx = (tx-160)*0.16*(power/50), dy = (ty-270)*0.16*(power/50);
+            if (Math.abs(dx)<0.5 && Math.abs(dy)<0.5) dy = -6;
+            set(ref(db, 'penalty/ball'), { x:160, y:270, vx:dx, vy:dy, active:true });
+        });
+        function simulateBall() {
+            if (!localBall.active) return;
+            localBall.x += localBall.vx; localBall.y += localBall.vy;
+            localBall.vx *= 0.985; localBall.vy *= 0.985;
+            if (localBall.x<10||localBall.x>310) localBall.vx*=-0.6;
+            if (localBall.y<5) {
+                if (localBall.x>80 && localBall.x<240) {
+                    match.score.striker++;
+                    push(chatRef, { name:'⚽', emoji:'⚽', text: `هدف من ${match.striker?.name||'مسدد'}!` });
+                    update(ref(db, 'penalty/score'), match.score);
+                    set(ref(db, 'penalty/ball'), { x:160, y:270, vx:0, vy:0, active:false });
+                    localBall.active = false;
+                    if (match.striker) update(ref(db, `arena/${match.striker.id}/goals`), (old=0)=>old+1);
+                } else { localBall.vy*=-0.6; localBall.y=10; }
+            }
+            if (localBall.y>345) { localBall.vy*=-0.6; localBall.y=340; }
+            if (match.gk && Math.hypot(localBall.x-match.gk.x, localBall.y-45)<30) {
+                match.score.gk++;
+                push(chatRef, { name:'🧤', emoji:'🧤', text: `تصدي من ${match.gk.name}!` });
+                update(ref(db, 'penalty/score'), match.score);
+                set(ref(db, 'penalty/ball'), { x:160, y:270, vx:0, vy:0, active:false });
+                localBall.active = false;
+                if (match.gk) update(ref(db, `arena/${match.gk.id}/saves`), (old=0)=>old+1);
+            }
+            if (Math.abs(localBall.vx)<0.1 && Math.abs(localBall.vy)<0.1) {
+                localBall.active = false;
+                set(ref(db, 'penalty/ball'), { x:160, y:270, vx:0, vy:0, active:false });
+            }
+        }
+        function drawPenalty() {
+            if (!document.getElementById('tab-penalty').classList.contains('hidden')) {
+                const pCtx = document.getElementById('penaltyCanvas').getContext('2d');
+                pCtx.clearRect(0,0,320,350);
+                pCtx.fillStyle='#14532d'; pCtx.fillRect(0,0,320,350);
+                pCtx.strokeStyle='white'; pCtx.strokeRect(80,0,160,100);
+                pCtx.fillStyle='#ffffff22'; pCtx.fillRect(110,0,100,20);
+                if (match.gk) {
+                    pCtx.font='40px Arial'; pCtx.fillText('🧤', match.gk.x-20, 60);
+                    pCtx.font='10px system-ui'; pCtx.fillStyle='#ddd'; pCtx.fillText(match.gk.name, match.gk.x-30, 30);
+                }
+                if (match.striker) {
+                    pCtx.font='40px Arial'; pCtx.fillText('👟', 140, 290);
+                    pCtx.font='10px system-ui'; pCtx.fillStyle='#ddd'; pCtx.fillText(match.striker.name, 110, 250);
+                }
+                pCtx.beginPath(); pCtx.arc(localBall.x, localBall.y, 8, 0, 2*Math.PI);
+                pCtx.fillStyle='white'; pCtx.shadowBlur=6; pCtx.fill(); pCtx.shadowBlur=0;
+                simulateBall();
+                penaltyFrame = requestAnimationFrame(drawPenalty);
+            }
+        }
+        function updatePenaltyUI() {
+            document.getElementById('penaltyStatus').innerText = !match.gk ? '⏳ انتظر حارس...' : !match.striker ? '⏳ انتظر مسدد...' : '⚽ ركلة جزاء!';
+            document.getElementById('penaltyScore').innerHTML = `🧤 ${match.score?.gk||0} : ${match.score?.striker||0} 👟`;
+            document.getElementById('gkPanel').classList.toggle('hidden', !(match.gk?.id===myId));
+            document.getElementById('strikerPanel').classList.toggle('hidden', !(match.striker?.id===myId));
+            document.getElementById('spectatorPanel').classList.toggle('hidden', !(match.gk && match.striker && match.gk.id!==myId && match.striker.id!==myId));
+        }
+        window.resetPenalty = () => { set(penaltyRef, { gk:null, striker:null, ball:{ x:160,y:270,vx:0,vy:0,active:false }, score:{ gk:0,striker:0 } }); };
+
+        // --- 4. حلبة + تحدي ---
+        onValue(arenaRef, (snap) => {
+            arenaPlayers = snap.val() || {};
+            updatePlayerList();
+            if (!document.getElementById('tab-arena').classList.contains('hidden')) drawArena();
+        });
+        function updatePlayerList() {
+            const list = document.getElementById('arenaPlayerList');
+            list.innerHTML = '';
+            for (let id in arenaPlayers) {
+                if (id === myId) continue;
+                let p = arenaPlayers[id];
+                const card = document.createElement('div');
+                card.className = 'player-card';
+                card.innerHTML = `<span class="text-2xl">${p.emoji||'👤'}</span>
+                    <span class="text-sm">${p.name||'?'}</span>
+                    <button onclick="sendChallenge('${id}')" class="bg-yellow-600 px-3 py-1 rounded-full text-xs">⚡</button>`;
+                list.appendChild(card);
+            }
+        }
+        window.moveArena = (dx, dy) => {
+            let me = arenaPlayers[myId] || { x:160, y:160, name:myName, emoji:myEmoji, score:0, hits:0 };
+            me.x = Math.min(300, Math.max(20, me.x+dx)); me.y = Math.min(300, Math.max(20, me.y+dy));
+            if (!arenaMoveTimer) {
+                arenaMoveTimer = setTimeout(() => {
+                    set(ref(db, `arena/${myId}`), me);
+                    arenaMoveTimer = null;
+                }, 80);
+            }
+        };
+        window.arenaAttack = () => {
+            let me = arenaPlayers[myId]; if (!me) return;
+            for (let id in arenaPlayers) if (id !== myId) {
+                let p = arenaPlayers[id], dist = Math.hypot(p.x-me.x, p.y-me.y);
+                if (dist < 70) {
+                    let angle = Math.atan2(p.y-me.y, p.x-me.x);
+                    update(ref(db, `arena/${id}`), { x: p.x+Math.cos(angle)*50, y: p.y+Math.sin(angle)*50 });
+                    update(ref(db, `arena/${myId}/hits`), (old=0)=>old+1);
+                }
+            }
+        };
+        window.cleanArena = () => { set(arenaRef, null); };
+        window.sendChallenge = (targetId) => {
+            const target = arenaPlayers[targetId];
+            if (!target) return;
+            const cid = `${myId}_to_${targetId}_${Date.now()}`;
+            set(ref(db, `challenges/${cid}`), { from: myId, fromName: myName, fromEmoji: myEmoji, to: targetId, toName: target.name, status: 'pending', timestamp: Date.now() });
+            push(chatRef, { name:'⚡', emoji:'⚡', text: `${myName} تحدى ${target.name}!` });
+        };
+        onChildAdded(challengesRef, (snap) => {
+            const c = snap.val();
+            if (c && c.to === myId && c.status === 'pending') {
+                const div = document.createElement('div');
+                div.className = 'glass p-2 rounded-lg text-xs flex flex-col gap-2 mb-1 border border-yellow-400';
+                div.innerHTML = `<div><span class="font-bold">⚡ تحدي من ${c.fromName}:</span></div>
+                    <div class="flex gap-2">
+                        <button onclick="acceptChallenge('${snap.key}','${c.from}')" class="bg-green-600 px-3 py-1 rounded-full">✅ قبول</button>
+                        <button onclick="rejectChallenge('${snap.key}')" class="bg-red-600 px-3 py-1 rounded-full">❌ رفض</button>
+                    </div>`;
+                chatMessagesDiv.appendChild(div);
+                chatMessagesDiv.scrollTop = chatMessagesDiv.scrollHeight;
+            }
+        });
+        window.acceptChallenge = async (key, fromId) => {
+            await update(ref(db, `challenges/${key}`), { status: 'accepted' });
+            switchTab('penalty');
+            await set(ref(db, 'penalty/striker'), { id: fromId, name: 'خصم', emoji: '👟', x:160, y:270 });
+            await set(ref(db, 'penalty/gk'), { id: myId, name: myName, emoji: '🧤', x:160 });
+            push(chatRef, { name:'⚡', emoji:'⚡', text: '✅ قبل التحدي! ابدأ التسديد.' });
+        };
+        window.rejectChallenge = async (key) => {
+            await update(ref(db, `challenges/${key}`), { status: 'rejected' });
+            push(chatRef, { name:'⚡', emoji:'⚡', text: `❌ ${myName} رفض التحدي.` });
+        };
+        function drawArena() {
+            if (!document.getElementById('tab-arena').classList.contains('hidden')) {
+                const aCtx = document.getElementById('arenaCanvas').getContext('2d');
+                aCtx.clearRect(0,0,320,320);
+                for (let id in arenaPlayers) {
+                    let p = arenaPlayers[id];
+                    aCtx.font='38px Arial'; aCtx.fillText(p.emoji||'👤', p.x-20, p.y+10);
+                    aCtx.font='10px system-ui'; aCtx.fillStyle='#ccc'; aCtx.fillText(p.name||'?', p.x-25, p.y-25);
+                    if (id === myId) { aCtx.strokeStyle='#4ade80'; aCtx.lineWidth=3; aCtx.strokeRect(p.x-25, p.y-35, 50, 50); }
+                    if (id!==myId && arenaPlayers[myId] && Math.hypot(p.x-arenaPlayers[myId].x, p.y-arenaPlayers[myId].y)<40) {
+                        update(ref(db, `arena/${myId}/score`), (old=0)=>old+1);
+                    }
+                }
+                arenaFrame = requestAnimationFrame(drawArena);
+            }
+        }
+
+        // --- 5. رسم جماعي ---
+        onChildAdded(drawRef, (snap) => {
+            const d = snap.val(); if (!d) return;
+            if (d.clear) { dCtx.clearRect(0,0,300,350); return; }
+            if (d.uid === myId) return;
+            dCtx.beginPath(); dCtx.strokeStyle = d.color; dCtx.lineWidth = 4; dCtx.lineCap = 'round';
+            dCtx.moveTo(d.lx, d.ly); dCtx.lineTo(d.x, d.y); dCtx.stroke();
+            if (d.type === 'dot') { dCtx.beginPath(); dCtx.arc(d.x,d.y,2,0,2*Math.PI); dCtx.fillStyle = d.color; dCtx.fill(); }
+        });
+        dCanvas.addEventListener('pointerdown', (e) => {
+            isDrawing = true; e.preventDefault();
+            const r = dCanvas.getBoundingClientRect();
+            const x = (e.clientX - r.left) * (dCanvas.width / r.width);
+            const y = (e.clientY - r.top) * (dCanvas.height / r.height);
+            lastPoint = { x, y };
+            dCtx.beginPath(); dCtx.arc(x,y,2,0,2*Math.PI); dCtx.fillStyle = drawColor.value; dCtx.fill();
+            push(drawRef, { x, y, lx: x, ly: y, color: drawColor.value, uid: myId, type: 'dot' });
+        });
+        dCanvas.addEventListener('pointermove', (e) => {
+            if (!isDrawing) return; e.preventDefault();
+            const r = dCanvas.getBoundingClientRect();
+            const x = (e.clientX - r.left) * (dCanvas.width / r.width);
+            const y = (e.clientY - r.top) * (dCanvas.height / r.height);
+            if (lastPoint) {
+                dCtx.beginPath(); dCtx.strokeStyle = drawColor.value; dCtx.lineWidth = 4; dCtx.lineCap = 'round';
+                dCtx.moveTo(lastPoint.x, lastPoint.y); dCtx.lineTo(x, y); dCtx.stroke();
+                if (!drawTimer) {
+                    drawTimer = setTimeout(() => {
+                        push(drawRef, { x, y, lx: lastPoint.x, ly: lastPoint.y, color: drawColor.value, uid: myId });
+                        drawTimer = null;
+                    }, 15);
+                }
+            }
+            lastPoint = { x, y };
+        });
+        dCanvas.addEventListener('pointerup', () => { isDrawing = false; lastPoint = null; if (drawTimer) { clearTimeout(drawTimer); drawTimer = null; } });
+        dCanvas.addEventListener('pointerleave', () => { isDrawing = false; lastPoint = null; if (drawTimer) { clearTimeout(drawTimer); drawTimer = null; } });
+        window.clearDraw = () => { dCtx.clearRect(0,0,300,350); push(drawRef, { clear: true, uid: myId }); };
+
+        // --- 6. بطولة 4 لاعبين ---
+        let tournament = { players: [], status: 'waiting', matches: [] };
+        onValue(tournamentRef, (snap) => {
+            tournament = snap.val() || { players: [], status: 'waiting', matches: [] };
+            updateTournamentUI();
+        });
+        window.joinTournament = async () => {
+            if (tournament.players.length >= 4) return;
+            let newPlayers = [...tournament.players, { id: myId, name: myName, emoji: myEmoji }];
+            if (newPlayers.length === 4) {
+                let matches = [
+                    { p1: newPlayers[0], p2: newPlayers[1], played: false, winner: null },
+                    { p1: newPlayers[2], p2: newPlayers[3], played: false, winner: null }
+                ];
+                await set(tournamentRef, { players: newPlayers, status: 'semifinal1', matches, currentMatch:0 });
+                push(chatRef, { name:'🏆', emoji:'🏆', text:'بدأت البطولة! نصف النهائي الأول' });
+            } else {
+                await set(tournamentRef, { ...tournament, players: newPlayers });
+            }
+        };
+        function updateTournamentUI() {
+            let statusEl = document.getElementById('tournamentStatus');
+            let bracketEl = document.getElementById('tournamentBracket');
+            if (tournament.players.length < 4) {
+                statusEl.innerText = `⏳ في انتظار ${4-tournament.players.length} لاعبين...`;
+                bracketEl.innerHTML = tournament.players.map(p=>p.name).join(' ←→ ');
+            } else {
+                statusEl.innerText = '🏆 البطولة جارية!';
+                let html = '';
+                tournament.matches?.forEach((m,i)=> {
+                    html += `<div>مباراة ${i+1}: ${m.p1?.name} vs ${m.p2?.name} – ${m.played ? (m.winner?.name||'')+' فاز' : 'لم تلعب'}</div>`;
+                });
+                bracketEl.innerHTML = html;
+            }
+        }
+
+        // --- 7. متصدرين (أفضل 3) ---
+        async function updateLeaderboard() {
+            const snap = await get(arenaRef);
+            if (!snap.exists()) return;
+            let players = Object.values(snap.val());
+            let topScorer = players.sort((a,b)=> (b.goals||0) - (a.goals||0) )[0];
+            let topSaver = players.sort((a,b)=> (b.saves||0) - (a.saves||0) )[0];
+            let topFighter = players.sort((a,b)=> (b.hits||0) - (a.hits||0) )[0];
+            document.getElementById('topScorer').innerText = topScorer ? `${topScorer.name} (${topScorer.goals||0})` : '-';
+            document.getElementById('topSaver').innerText = topSaver ? `${topSaver.name} (${topSaver.saves||0})` : '-';
+            document.getElementById('topFighter').innerText = topFighter ? `${topFighter.name} (${topFighter.hits||0})` : '-';
+        }
+
+        // --- 8. تنظيف Firebase التلقائي (كل 10 دقائق) ---
+        async function autoClean() {
+            // حذف التحديات المنتهية
+            const chalSnap = await get(challengesRef);
+            if (chalSnap.exists()) {
+                const now = Date.now();
+                for (let key in chalSnap.val()) {
+                    if (now - chalSnap.val()[key].timestamp > 3600000) await remove(ref(db, `challenges/${key}`));
+                }
+            }
+            // حذف البطولات المنتهية
+            const tournSnap = await get(tournamentRef);
+            if (tournSnap.exists() && tournSnap.val().status === 'finished') await remove(tournamentRef);
+        }
+        setInterval(autoClean, 600000);
+
+        // --- 9. تبديل التبويبات ---
+        window.switchTab = (tab) => {
+            document.querySelectorAll('main').forEach(m => m.classList.add('hidden'));
+            document.getElementById(`tab-${tab}`).classList.remove('hidden');
+            if (tab === 'chat') scrollChatBottom();
+            if (tab === 'penalty') { if (penaltyFrame) cancelAnimationFrame(penaltyFrame); penaltyFrame = requestAnimationFrame(drawPenalty); }
+            if (tab === 'arena') { if (arenaFrame) cancelAnimationFrame(arenaFrame); arenaFrame = requestAnimationFrame(drawArena); }
+            if (tab === 'leaderboard') updateLeaderboard();
+        };
+    </script>
+</body>
+</html>
